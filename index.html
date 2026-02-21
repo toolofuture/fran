@@ -555,7 +555,8 @@
         <div class="doc-badge" id="docBadge">로딩 중...</div>
     </header>
 
-    <div class="api-banner">
+    <!-- 회사용: API 키가 내장된 경우 이 배너는 숨겨짐. 키가 없으면 표시됨 -->
+    <div class="api-banner" id="apiBanner">
         <label>🔑 Gemini API Key</label>
         <input type="password" id="apiKey" placeholder="AIzaSy... (aistudio.google.com 에서 무료 발급)" />
         <button class="save-btn" onclick="saveKey()">저장</button>
@@ -618,10 +619,17 @@
     <script>
         // ── 전역 상태 ──────────────────────────────────────────
         let DOCS = [];
-        let API_KEY = localStorage.getItem('gk') || '';
 
-        // API 키 초기화
-        if (API_KEY) {
+        // ▼▼▼ 회사용: 여기에 API 키를 넣으면 직원들이 키 입력 없이 바로 사용 가능 ▼▼▼
+        const COMPANY_API_KEY = '';  // 예: 'AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXX'
+        // ▲▲▲ 비워두면 개인 키 입력 모드 (현재 공개 버전) ▲▲▲
+
+        let API_KEY = COMPANY_API_KEY || localStorage.getItem('gk') || '';
+
+        // 회사 키가 있으면 입력창 숨기기
+        if (COMPANY_API_KEY) {
+            document.getElementById('apiBanner').style.display = 'none';
+        } else if (API_KEY) {
             document.getElementById('apiKey').value = API_KEY;
             document.getElementById('apiStatus').innerHTML = '<span class="ok">✓ 저장됨</span>';
         }
