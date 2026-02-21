@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>가맹거래사 AI - 프랜차이즈 정보공개서 분석기</title>
+    <meta name="description" content="공정거래위원회 등록 프랜차이즈 정보공개서 1,054개를 AI로 분석하는 가맹거래사 전문 어드바이저">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --accent: #f4a522;
+            --bg: #0f1117;
+            --surface: #1a1d27;
+            --surface2: #252836;
+            --border: #2e3147;
+            --text: #e8eaf0;
+            --text-muted: #8b90a7;
+            --success: #34a853;
+            --warning: #fbbc04;
+            --danger: #ea4335;
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1d27, #252836);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, .3);
+        }
+
+        .logo {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #1a73e8, #6c63ff);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            flex-shrink: 0;
+        }
+
+        .header-info h1 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -.3px;
+        }
+
+        .header-info p {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .doc-badge {
+            margin-left: auto;
+            background: rgba(26, 115, 232, .15);
+            border: 1px solid rgba(26, 115, 232, .3);
+            color: #6da9ff;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* API Banner */
+        .api-banner {
+            background: linear-gradient(135deg, rgba(244, 165, 34, .08), rgba(244, 165, 34, .04));
+            border-bottom: 1px solid rgba(244, 165, 34, .2);
+            padding: 9px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .api-banner label {
+            font-size: 12.5px;
+            color: var(--accent);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .api-banner input {
+            flex: 1;
+            background: rgba(255, 255, 255, .05);
+            border: 1px solid rgba(244, 165, 34, .3);
+            border-radius: 9px;
+            padding: 7px 13px;
+            color: var(--text);
+            font-size: 12.5px;
+            font-family: monospace;
+            outline: none;
+            transition: border-color .2s;
+        }
+
+        .api-banner input:focus {
+            border-color: var(--accent);
+        }
+
+        .api-banner .save-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 7px 16px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: opacity .2s;
+        }
+
+        .api-banner .save-btn:hover {
+            opacity: .85;
+        }
+
+        #apiStatus {
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .ok {
+            color: var(--success);
+        }
+
+        .err {
+            color: var(--danger);
+        }
+
+        /* Layout */
+        .main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sb-title {
+            padding: 13px 16px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .qlist {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .qbtn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 9px 11px;
+            color: var(--text);
+            font-size: 12px;
+            font-family: 'Noto Sans KR', sans-serif;
+            cursor: pointer;
+            text-align: left;
+            transition: all .17s;
+            line-height: 1.55;
+        }
+
+        .qbtn:hover {
+            background: rgba(26, 115, 232, .1);
+            border-color: rgba(26, 115, 232, .4);
+            color: #6da9ff;
+        }
+
+        /* Chat */
+        .chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .msgs {
+            flex: 1;
+            overflow-y: auto;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            scroll-behavior: smooth;
+        }
+
+        /* Welcome */
+        .welcome {
+            text-align: center;
+            padding: 36px 20px;
+            max-width: 580px;
+            margin: 0 auto;
+        }
+
+        .welcome .wi {
+            font-size: 52px;
+            display: block;
+            margin-bottom: 14px;
+        }
+
+        .welcome h2 {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .welcome p {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            line-height: 1.75;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 18px;
+        }
+
+        .tag {
+            background: rgba(26, 115, 232, .1);
+            border: 1px solid rgba(26, 115, 232, .22);
+            color: #6da9ff;
+            padding: 4px 11px;
+            border-radius: 18px;
+            font-size: 11.5px;
+        }
+
+        /* Messages */
+        .msg {
+            display: flex;
+            gap: 11px;
+            max-width: 820px;
+            animation: fi .28s ease;
+        }
+
+        @keyframes fi {
+            from {
+                opacity: 0;
+                transform: translateY(9px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .msg.user {
+            flex-direction: row-reverse;
+            margin-left: auto;
+        }
+
+        .av {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+        }
+
+        .msg.user .av {
+            background: linear-gradient(135deg, #1a73e8, #6c63ff);
+        }
+
+        .msg.ai .av {
+            background: linear-gradient(135deg, #f4a522, #ff6e40);
+        }
+
+        .bbl {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 13px 17px;
+            max-width: 700px;
+            line-height: 1.78;
+            font-size: 13.5px;
+        }
+
+        .msg.user .bbl {
+            background: rgba(26, 115, 232, .18);
+            border-color: rgba(26, 115, 232, .3);
+            border-radius: var(--radius) 4px var(--radius) var(--radius);
+        }
+
+        .msg.ai .bbl {
+            border-radius: 4px var(--radius) var(--radius) var(--radius);
+        }
+
+        .srcs {
+            margin-top: 9px;
+            padding-top: 9px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .stag {
+            background: rgba(52, 168, 83, .1);
+            border: 1px solid rgba(52, 168, 83, .25);
+            color: #5ecb80;
+            padding: 2px 9px;
+            border-radius: 11px;
+            font-size: 11px;
+        }
+
+        .loading {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            padding: 3px 0;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: .2s
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: .4s
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(.8);
+                opacity: .5
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        /* Input */
+        .input-area {
+            padding: 14px 22px 20px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .inp-wrap {
+            display: flex;
+            gap: 9px;
+            align-items: flex-end;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius);
+            padding: 9px 13px;
+            transition: border-color .2s;
+        }
+
+        .inp-wrap:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, .1);
+        }
+
+        #uInput {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'Noto Sans KR', sans-serif;
+            resize: none;
+            max-height: 110px;
+            line-height: 1.5;
+        }
+
+        #uInput::placeholder {
+            color: var(--text-muted);
+        }
+
+        #sendBtn {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, #1a73e8, #6c63ff);
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: opacity .2s, transform .1s;
+        }
+
+        #sendBtn:hover {
+            opacity: .9;
+            transform: scale(1.05)
+        }
+
+        #sendBtn:active {
+            transform: scale(.95)
+        }
+
+        #sendBtn:disabled {
+            opacity: .35;
+            cursor: not-allowed
+        }
+
+        #sendBtn svg {
+            width: 17px;
+            height: 17px;
+            fill: white
+        }
+
+        .hint {
+            font-size: 10.5px;
+            color: var(--text-muted);
+            margin-top: 7px;
+            text-align: center;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px
+        }
+
+        /* Loading overlay */
+        #loadOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 17, 23, .92);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+        }
+
+        #loadOverlay h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+        }
+
+        .progress-bar {
+            width: 320px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #1a73e8, #6c63ff);
+            border-radius: 3px;
+            transition: width .3s;
+        }
+
+        #loadMsg {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 12px;
+        }
+
+        @media(max-width:640px) {
+            .sidebar {
+                display: none
+            }
+
+            header .doc-badge {
+                display: none
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="loadOverlay">
+        <span style="font-size:48px;margin-bottom:12px">⚖️</span>
+        <h2>가맹거래사 AI 로딩 중</h2>
+        <div class="progress-bar">
+            <div class="progress-fill" id="pFill" style="width:0%"></div>
+        </div>
+        <p id="loadMsg">정보공개서 데이터 불러오는 중...</p>
+    </div>
+
+    <header>
+        <div class="logo">⚖️</div>
+        <div class="header-info">
+            <h1>가맹거래사 AI</h1>
+            <p>공정위 정보공개서 기반 · 프랜차이즈 창업 전문 어드바이저</p>
+        </div>
+        <div class="doc-badge" id="docBadge">로딩 중...</div>
+    </header>
+
+    <div class="api-banner">
+        <label>🔑 Gemini API Key</label>
+        <input type="password" id="apiKey" placeholder="AIzaSy... (aistudio.google.com 에서 무료 발급)" />
+        <button class="save-btn" onclick="saveKey()">저장</button>
+        <span id="apiStatus"></span>
+    </div>
+
+    <div class="main">
+        <div class="sidebar">
+            <div class="sb-title">자주 묻는 질문</div>
+            <div class="qlist" id="qlist">
+                <button class="qbtn" onclick="quickAsk(this)">💰 초기 창업 비용이 적게 드는 프랜차이즈는?</button>
+                <button class="qbtn" onclick="quickAsk(this)">⚠️ 독소조항이 있는 계약서를 확인해줘</button>
+                <button class="qbtn" onclick="quickAsk(this)">📊 평균 매출이 높은 브랜드를 비교해줘</button>
+                <button class="qbtn" onclick="quickAsk(this)">🏪 인테리어 비용이 가장 저렴한 브랜드는?</button>
+                <button class="qbtn" onclick="quickAsk(this)">📉 폐점률이 높은 위험한 브랜드는?</button>
+                <button class="qbtn" onclick="quickAsk(this)">🤝 로열티(로얄티)가 없는 브랜드가 있나요?</button>
+                <button class="qbtn" onclick="quickAsk(this)">📋 가맹비·보증금 반환 조건이 뭔가요?</button>
+                <button class="qbtn" onclick="quickAsk(this)">🏆 가맹점 수가 빠르게 늘고 있는 브랜드는?</button>
+                <button class="qbtn" onclick="quickAsk(this)">🍕 외식업 창업비용 1억 이하 브랜드 추천해줘</button>
+                <button class="qbtn" onclick="quickAsk(this)">📦 필수구매 품목 조항이 과도한 브랜드는?</button>
+                <button class="qbtn" onclick="quickAsk(this)">☕ 카페 프랜차이즈들의 가맹비를 비교해줘</button>
+                <button class="qbtn" onclick="quickAsk(this)">🥗 스터디카페나 교육 프랜차이즈 알려줘</button>
+            </div>
+        </div>
+
+        <div class="chat">
+            <div class="msgs" id="msgs">
+                <div class="welcome" id="welcomeMsg">
+                    <span class="wi">⚖️</span>
+                    <h2>가맹거래사 AI입니다</h2>
+                    <p>공정거래위원회 등록 <strong>프랜차이즈 정보공개서</strong>를 분석하여<br>
+                        예비 창업자를 위한 객관적인 조언을 드립니다.</p>
+                    <div class="tags">
+                        <span class="tag">가맹비 분석</span>
+                        <span class="tag">독소조항 탐지</span>
+                        <span class="tag">브랜드 비교</span>
+                        <span class="tag">수익성 평가</span>
+                        <span class="tag">위험 요소 경고</span>
+                        <span class="tag">계약 조건 검토</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="inp-wrap">
+                    <textarea id="uInput" rows="1" placeholder="프랜차이즈 창업에 대해 무엇이든 물어보세요... (Enter 전송 / Shift+Enter 줄바꿈)"
+                        onkeydown="onKey(event)" oninput="resize(this)"></textarea>
+                    <button id="sendBtn" onclick="send()" title="전송">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                        </svg>
+                    </button>
+                </div>
+                <p class="hint">Gemini API 키 입력 후 질문하세요 · 정보공개서 <span id="cntHint">1,054</span>개 데이터 기반 분석 · 브라우저에서 직접
+                    처리</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── 전역 상태 ──────────────────────────────────────────
+        let DOCS = [];
+        let API_KEY = localStorage.getItem('gk') || '';
+
+        // API 키 초기화
+        if (API_KEY) {
+            document.getElementById('apiKey').value = API_KEY;
+            document.getElementById('apiStatus').innerHTML = '<span class="ok">✓ 저장됨</span>';
+        }
+
+        // ── 데이터 로드 ────────────────────────────────────────
+        async function loadData() {
+            try {
+                setLoad('정보공개서 데이터 다운로드 중...', 10);
+                const resp = await fetch('./franchise_data.json');
+                if (!resp.ok) throw new Error('데이터 파일을 찾을 수 없습니다.');
+
+                setLoad('데이터 파싱 중...', 60);
+                DOCS = await resp.json();
+
+                setLoad(`${DOCS.length}개 문서 준비 완료!`, 100);
+                document.getElementById('docBadge').textContent = `📚 ${DOCS.length}개 정보공개서`;
+                document.getElementById('cntHint').textContent = DOCS.length.toLocaleString();
+
+                setTimeout(() => {
+                    document.getElementById('loadOverlay').style.display = 'none';
+                }, 600);
+            } catch (e) {
+                setLoad(`❌ 로드 실패: ${e.message}`, 0);
+                document.getElementById('pFill').style.background = '#ea4335';
+            }
+        }
+
+        function setLoad(msg, pct) {
+            document.getElementById('loadMsg').textContent = msg;
+            document.getElementById('pFill').style.width = pct + '%';
+        }
+
+        loadData();
+
+        // ── API 키 ─────────────────────────────────────────────
+        function saveKey() {
+            const k = document.getElementById('apiKey').value.trim();
+            if (k) {
+                API_KEY = k;
+                localStorage.setItem('gk', k);
+                document.getElementById('apiStatus').innerHTML = '<span class="ok">✓ 저장됨</span>';
+            }
+        }
+
+        // ── 검색 ───────────────────────────────────────────────
+        const KWS = ['가맹비', '로열티', '보증금', '인테리어', '교육비', '평균매출', '폐점', '계약',
+            '위약금', '가맹점수', '수익', '매출', '로얄티', '창업비용', '해지'];
+
+        function search(query, k = 6) {
+            const ql = query.toLowerCase();
+            const scored = DOCS.map(d => {
+                let s = 0;
+                const tl = (d.b + ' ' + d.c + ' ' + d.t).toLowerCase();
+                // 브랜드/회사명 매칭
+                if (ql.includes(d.b.toLowerCase()) || ql.includes(d.c.toLowerCase())) s += 60;
+                // 쿼리 단어 매칭
+                for (const w of query.split(/\s+/)) {
+                    if (w.length >= 2 && tl.includes(w.toLowerCase())) s += 4;
+                }
+                // 키워드 매칭
+                for (const kw of KWS) {
+                    if (ql.includes(kw) && tl.includes(kw)) s += 8;
+                }
+                return [s, d];
+            }).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, k);
+            return scored.map(([, d]) => d);
+        }
+
+        // ── Gemini 호출 ───────────────────────────────────────
+        async function callGemini(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+            const body = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.3, maxOutputTokens: 2048 }
+            };
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (!resp.ok) {
+                const e = await resp.json();
+                throw new Error(e.error?.message || `HTTP ${resp.status}`);
+            }
+            const data = await resp.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || '응답 없음';
+        }
+
+        async function answer(question) {
+            const relevant = search(question);
+            let ctx = '관련 정보공개서를 찾지 못했습니다.';
+            if (relevant.length > 0) {
+                ctx = relevant.map(d =>
+                    `【${d.b} (${d.c}, ${d.y}년)】\n${d.t.slice(0, 1800)}`
+                ).join('\n\n---\n\n');
+            }
+
+            const prompt = `당신은 10년 경력의 가맹거래사(대한민국 공인 프랜차이즈 전문가)입니다.
+공정거래위원회에 등록된 가맹사업 정보공개서 데이터를 바탕으로 예비 창업자의 질문에 답변합니다.
+
+## 역할
+- 정보공개서의 핵심 데이터(가맹비, 보증금, 인테리어, 로열티, 평균 매출 등)를 정확히 파악
+- 독소조항·불합리한 계약 조건에 대해 전문적으로 ⚠️ 경고
+- 예비 창업자가 올바른 결정을 내릴 수 있도록 객관적 조언 제공
+
+## 참고 정보공개서 데이터
+${ctx}
+
+## 예비 창업자 질문
+${question}
+
+## 답변 지침
+1. 데이터에 있는 수치는 구체적으로 인용
+2. 주의할 독소조항·위험 요소는 ⚠️ 표시
+3. 비교 분석이 필요하면 여러 브랜드 비교
+4. 데이터에 없는 내용은 "정보 없음"으로 솔직하게
+5. 마지막에 **핵심 요약** 제공 (3~5줄)
+`;
+
+            return { answer: await callGemini(prompt), sources: relevant };
+        }
+
+        // ── UI ────────────────────────────────────────────────
+        function quickAsk(btn) {
+            document.getElementById('uInput').value = btn.innerText.replace(/^[^\s]+\s/, '');
+            send();
+        }
+
+        function resize(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+        }
+
+        function onKey(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+        }
+
+        function addMsg(role, html, sources) {
+            const c = document.getElementById('msgs');
+            const w = document.getElementById('welcomeMsg');
+            if (w) w.remove();
+
+            const d = document.createElement('div');
+            d.className = `msg ${role}`;
+
+            let srcsHtml = '';
+            if (sources?.length) {
+                srcsHtml = `<div class="srcs"><span style="font-size:11px;color:var(--text-muted)">📋 참고: </span>${sources.map(s => `<span class="stag">${s.b} ${s.y}년</span>`).join('')}</div>`;
+            }
+
+            d.innerHTML = `
+    <div class="av">${role === 'user' ? '👤' : '⚖️'}</div>
+    <div class="bbl">${html}${srcsHtml}</div>`;
+            c.appendChild(d);
+            c.scrollTop = c.scrollHeight;
+            return d;
+        }
+
+        function addLoading() {
+            const c = document.getElementById('msgs');
+            const d = document.createElement('div');
+            d.className = 'msg ai'; d.id = 'ldMsg';
+            d.innerHTML = `<div class="av">⚖️</div>
+    <div class="bbl"><div class="loading">
+      <span style="font-size:12px;color:var(--text-muted)">분석 중</span>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div></div>`;
+            c.appendChild(d); c.scrollTop = c.scrollHeight;
+        }
+
+        function renderText(t) {
+            return t
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n/g, '<br>');
+        }
+
+        async function send() {
+            const inp = document.getElementById('uInput');
+            const btn = document.getElementById('sendBtn');
+            const q = inp.value.trim();
+            if (!q) return;
+
+            if (!API_KEY) {
+                alert('Gemini API 키를 입력해주세요!\n\nhttps://aistudio.google.com 에서 무료 발급');
+                return;
+            }
+            if (!DOCS.length) { alert('데이터 로딩 중입니다. 잠시 후 다시 시도해주세요.'); return; }
+
+            inp.value = ''; inp.style.height = 'auto'; btn.disabled = true;
+            addMsg('user', renderText(q), null);
+            addLoading();
+
+            try {
+                const result = await answer(q);
+                document.getElementById('ldMsg')?.remove();
+                addMsg('ai', renderText(result.answer), result.sources);
+            } catch (e) {
+                document.getElementById('ldMsg')?.remove();
+                addMsg('ai', `❌ 오류: ${renderText(e.message)}<br><small>API 키를 확인하거나 잠시 후 다시 시도해보세요.</small>`, null);
+            }
+            btn.disabled = false;
+            inp.focus();
+        }
+    </script>
+</body>
+
+</html>
